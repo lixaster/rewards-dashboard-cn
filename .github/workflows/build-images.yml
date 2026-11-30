@@ -1,9 +1,6 @@
 name: 构建 rewards-dashboard-cn 镜像
   
 on:
-  push:
-    paths:
-      - .github/workflows/build-rewards-dashboard-cn.yml
   # 手动触发
   workflow_dispatch:
     inputs:
