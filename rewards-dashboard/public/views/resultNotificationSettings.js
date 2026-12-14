@@ -33,6 +33,8 @@ export const resultChannels = [
   {key:'serverUrl',label:'ntfy server URL (optional)',hint:'Defaults to https://ntfy.sh. Use a server base URL, not a topic URL.',placeholder:'https://ntfy.sh',type:'text'},
   {key:'token',label:'ntfy access token (optional)',hint:'Fill this in if publishing to your topic requires an access token.'},
   {key:'priority',label:'ntfy priority (optional)',hint:'Priority 1–5. Defaults to 3.',placeholder:'3',type:'number'}]},
+ {id:'genericWebhook',name:'Standard Webhook',fields:[
+  {key:'webhookUrl',label:'Standard Webhook URL',hint:'Sends an HTTP or HTTPS JSON POST with title and content fields. HTTP is unencrypted; use HTTPS when possible. Any 2xx response is accepted.',placeholder:'https://example.com/webhook'}]},
 ];
 
 export function resultSettingsHtml(config){
@@ -46,7 +48,7 @@ export function resultSettingsHtml(config){
   <div class="cfg-toggle-groups">${resultChannels.map(c=>{
    const s=config.channels[c.id];
    return `<section class="acc-detail-group" data-result-channel="${c.id}"${s.enabled?'':' hidden'}>
-    <h3 class="acc-detail-group-title">${esc(c.name)}</h3><p><a href="${attr(c.docs)}" target="_blank" rel="noopener noreferrer">Official documentation</a></p>
+    <h3 class="acc-detail-group-title">${esc(c.name)}</h3>${c.docs?`<p><a href="${attr(c.docs)}" target="_blank" rel="noopener noreferrer">Official documentation</a></p>`:''}
     <div class="field-grid">${c.fields.map(f=>`<label class="field field-item"><span>${esc(f.label)}</span><input name="${c.id}-${f.key}" class="input" type="${f.type||'password'}" autocomplete="off" spellcheck="false" value="" placeholder="${attr(s.savedFields?.[f.key]?'Saved — leave blank to keep':f.placeholder||'')}"><span class="panel-sub">${esc(f.hint)}</span></label>`).join('')}</div>
     <p class="panel-sub">${s.configured?'Channel configuration saved.':'Channel not configured.'}</p>
     ${s.lastDelivery?`<p class="panel-sub"><span>${s.lastDelivery.ok?'Last result delivery: accepted by provider.':'Last result delivery: failed.'}</span> <time>${esc(s.lastDelivery.at)}</time>${s.lastDelivery.partsTotal?` <span>Message parts accepted:</span> ${Number(s.lastDelivery.partsSent)||0}/${Number(s.lastDelivery.partsTotal)||0}`:''}${s.lastDelivery.error?` <span>${esc(s.lastDelivery.error)}</span>`:''}</p>`:''}

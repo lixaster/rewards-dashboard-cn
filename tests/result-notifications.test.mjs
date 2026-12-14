@@ -17,6 +17,7 @@ Object.assign(credentials,{
  gotify:{serverUrl:'http://gotify.test:8080/base',token:'test-only-app-token',priority:'0'},
  discord:{webhook:'https://discord.com/api/webhooks/123456/test-only-webhook-token'},
  ntfy:{topic:'test-results',token:'test-only-access-token',priority:'4'},
+ genericWebhook:{webhookUrl:'https://hooks.example.invalid/rewards?token=test-only-webhook-token'},
 });
 const success=u=>u.includes('telegram')?{ok:true}:u.includes('ftqq')||u.includes('feishu')?{code:0}:u.includes('pushplus')||u.includes('api.day.app')?{code:200}:u.includes('gotify')?{id:123}:u.includes('discord')?{id:'123456'}:u.includes('ntfy')?{id:'notification-id',event:'message'}:{errcode:0};
 function fixture(t,fetchImpl=async u=>({ok:true,status:200,json:async()=>success(u)})){
@@ -58,7 +59,7 @@ test('旧企微配置仅迁移一次，保留启用状态、去重记录，不�
 });
 test('每轮每渠道仅发一条，一个渠道失败不妨碍其他渠道，不自动重发',async t=>{
  const sent=[];const {n,tick,run}=fixture(t,async(u,o)=>{sent.push({u,body:o.body});return{ok:true,status:200,json:async()=>u.includes('dingtalk')?{errcode:310000}:success(u)};});
- n.configure(patch());tick(110000);await n.scan([run],[]);await n.scan([run],[]);assert.equal(sent.length,10);
+ n.configure(patch());tick(110000);await n.scan([run],[]);await n.scan([run],[]);assert.equal(sent.length,Object.keys(credentials).length);
  for(const id of Object.keys(credentials).filter(id=>id!=='dingtalk'))assert.equal(n.publicConfig().channels[id].lastDelivery.ok,true,id);
  assert.equal(n.publicConfig().channels.dingtalk.lastDelivery.ok,false);assert.ok(!JSON.stringify(n.publicConfig()).includes('test-only'));
 });
@@ -84,7 +85,7 @@ test('跳过历史、仍在运行和启用前记录，重启不补发，关掉�
  n.configure({language:'en',channels:{wecom:{enabled:false}}});tick(200000);n.configure({language:'en',channels:{wecom:{enabled:true}}});await n.scan([{...run,id:7}],[]);assert.equal(sent,1);
 });
 test('HTTP成功但服务商拒绝或缺少成功码时不能记为成功，错误不泄露凭据',async t=>{
- for(const id of Object.keys(credentials)){
+ for(const id of Object.keys(credentials).filter(id=>id!=='genericWebhook')){
   const {n}=fixture(t,async()=>({ok:true,status:200,json:async()=>({ok:false,errcode:400,code:400,error_code:400,errmsg:wecom})}));n.configure(patch([id]));await assert.rejects(()=>n.test(id),/Notification rejected/);
  }
  const {n}=fixture(t,async()=>{throw Error(wecom);});n.configure(patch(['wecom']));await assert.rejects(()=>n.test('wecom'),e=>!e.message.includes('test-only'));
@@ -104,8 +105,8 @@ test('结果通知表单采用英文原文，全部已知渠道与帮助文字�
  for(const [,raw] of textNodes){const text=raw.trim();if(!text||['Telegram','English','Bark','Gotify','Discord','ntfy'].includes(text)||/https?:/.test(text))continue;assert.notEqual(translate(text),text,`missing Chinese: ${text}`);}
  assert.notEqual(translate('Notification rejected (HTTP 200, code 400).'),'Notification rejected (HTTP 200, code 400).');
 });
-test('前后端及协议测试覆盖相同的十个渠道',()=>{
- assert.equal(resultChannels.length,10);assert.deepEqual(resultChannels.map(c=>c.id).sort(),Object.keys(PROVIDERS).sort());
+test('前后端及协议测试覆盖相同的十一个渠道',()=>{
+ assert.equal(resultChannels.length,11);assert.deepEqual(resultChannels.map(c=>c.id).sort(),Object.keys(PROVIDERS).sort());
  assert.deepEqual(Object.keys(credentials).sort(),Object.keys(PROVIDERS).sort());
 });
 test('飞书签名使用秒级时间戳和空消息HMAC，关键词和Lark地址兼容',()=>{
@@ -123,6 +124,19 @@ test('PushPlus、Bark、Gotify、Discord、ntfy请求体与认证位置分别正
  const n=requestFor('ntfy',credentials.ntfy,text);assert.equal(n.url,'https://ntfy.sh/');assert.equal(n.options.headers.Authorization,'Bearer test-only-access-token');assert.deepEqual(JSON.parse(n.options.body),{topic:'test-results',title:'result',message:text,priority:4});
  for(const r of [p,b,g,d,n])assert.equal(r.options.redirect,'error');
 });
+test('标准 Webhook 使用 HTTPS JSON POST，接受空的 2xx 响应并拒绝失败状态',async t=>{
+ const text='Microsoft Rewards | Run results\nStatus: Partial';
+ const request=requestFor('genericWebhook',credentials.genericWebhook,text);
+ assert.equal(request.url,credentials.genericWebhook.webhookUrl);
+ assert.equal(request.options.method,'POST');assert.equal(request.options.redirect,'error');
+ assert.equal(request.options.headers['Content-Type'],'application/json');
+ assert.deepEqual(JSON.parse(request.options.body),{title:'Microsoft Rewards | Run results',content:text});
+ const httpUrl='http://hooks.example.invalid/rewards';
+ assert.equal(requestFor('genericWebhook',{webhookUrl:httpUrl},text).url,httpUrl);
+ for(const url of ['ftp://hooks.example.invalid/rewards','https://user:pass@hooks.example.invalid/rewards','https://hooks.example.invalid/rewards#fragment'])assert.throws(()=>requestFor('genericWebhook',{webhookUrl:url},text));
+ const {n}=fixture(t,async()=>({ok:true,status:204,json:async()=>{throw Error('204 has no body');}}));n.configure({language:'zh-CN',channels:{genericWebhook:{enabled:true,fields:{webhookUrl:httpUrl}}}});await n.test('genericWebhook');
+ const {n:failed}=fixture(t,async()=>({ok:false,status:503,json:async()=>{throw Error('response body must not be read');}}));failed.configure(patch(['genericWebhook']));await assert.rejects(()=>failed.test('genericWebhook'),/HTTP 503/);
+});
 test('自建服务保留反向代理路径，拒绝URL凭据、重定向参数和非法优先级',t=>{
  const {n}=fixture(t);
  n.configure({language:'en',channels:{bark:{enabled:true,fields:{deviceKey:'test-only-device',serverUrl:'http://192.168.0.20:8080/bark/'}},ntfy:{enabled:true,fields:{topic:'results',serverUrl:'https://notify.example.invalid/ntfy/'}}}});
@@ -131,12 +145,12 @@ test('自建服务保留反向代理路径，拒绝URL凭据、重定向参数�
  for(const serverUrl of ['file:///tmp/a','http://user:pass@localhost','http://localhost/?token=a','http://localhost/#x'])assert.throws(()=>n.configure({language:'en',channels:{gotify:{enabled:false,fields:{serverUrl}}}}));
  for(const [id,fields] of [['ntfy',{topic:'results',priority:'0'}],['ntfy',{topic:'results',priority:'6'}],['gotify',{priority:'11'}],['ntfy',{topic:'bad/topic'}],['feishu',{webhook:credentials.feishu.webhook+'?redirect=x'}]])assert.throws(()=>n.configure({language:'en',channels:{[id]:{enabled:false,fields}}}));
 });
-test('旧四渠道配置自动补齐六个未启用渠道，不影响旧凭据和发送记录',t=>{
+test('旧四渠道配置自动补齐七个未启用渠道，不影响旧凭据和发送记录',t=>{
  const {n,dir}=fixture(t);n.configure(patch(['wecom','dingtalk','telegram','serverchan'],'en'));n.state.channels.wecom.claimed=[42];n.save();
  const file=path.join(dir,'result-notifications.json'),old=JSON.parse(fs.readFileSync(file,'utf8'));
  for(const id of ['feishu','pushplus','bark','gotify','discord','ntfy'])delete old.channels[id];fs.writeFileSync(file,JSON.stringify(old));
- const updated=new ResultNotifications({dir});assert.equal(Object.keys(updated.publicConfig().channels).length,10);assert.equal(updated.state.language,'en');assert.equal(updated.state.channels.telegram.fields.chatId,'-100123456');assert.deepEqual(updated.state.channels.wecom.claimed,[42]);
- for(const id of ['feishu','pushplus','bark','gotify','discord','ntfy'])assert.equal(updated.state.channels[id].enabled,false);
+ const updated=new ResultNotifications({dir});assert.equal(Object.keys(updated.publicConfig().channels).length,11);assert.equal(updated.state.language,'en');assert.equal(updated.state.channels.telegram.fields.chatId,'-100123456');assert.deepEqual(updated.state.channels.wecom.claimed,[42]);
+ for(const id of ['feishu','pushplus','bark','gotify','discord','ntfy','genericWebhook'])assert.equal(updated.state.channels[id].enabled,false);
 });
 test('各新增渠道不能把空响应或错误HTTP当成功，测试消息也使用同一校验',async t=>{
  for(const id of ['feishu','pushplus','bark','gotify','discord','ntfy']){

@@ -41,6 +41,9 @@ ntfy access token (optional)|ntfy 访问令牌（选填）
 Fill this in if publishing to your topic requires an access token.|向此主题发送消息需要访问令牌时填写。
 ntfy priority (optional)|ntfy 优先级（选填）
 Priority 1–5. Defaults to 3.|范围 1–5，默认 3。
+Standard Webhook|标准 Webhook
+Standard Webhook URL|标准 Webhook 地址
+Sends an HTTP or HTTPS JSON POST with title and content fields. HTTP is unencrypted; use HTTPS when possible. Any 2xx response is accepted.|以 HTTP 或 HTTPS 发送 JSON POST 请求，包含 title 和 content 字段。HTTP 不加密，建议尽可能使用 HTTPS；任何 2xx 响应均视为成功。
 Enter a valid HTTP or HTTPS notification server URL.|请填写有效的 HTTP 或 HTTPS 通知服务器地址。
 Use a server base URL without credentials, query parameters or fragments.|请填写服务根地址，不要包含账号密码、查询参数或锚点。
 Enter a valid Feishu signing secret.|请填写有效的飞书签名密钥。
@@ -91,6 +94,7 @@ Sending test notification…|正在发送测试通知…
 The provider accepted the test notification. Check the destination chat.|服务商已接受测试通知，请查看目标会话。
 Enter a valid notification webhook URL.|请填写有效的通知 Webhook 地址。
 Use the official HTTPS webhook URL without extra parameters.|请使用官方 HTTPS Webhook 地址，不要添加额外参数。
+Use an HTTP or HTTPS webhook URL without credentials or fragments.|请使用 HTTP 或 HTTPS Webhook 地址，且不要包含账号密码或片段标识。
 Enter a valid Telegram bot token.|请填写有效的 Telegram 机器人令牌。
 Enter a Telegram chat ID or channel username.|请填写 Telegram 会话 ID 或频道用户名。
 Enter a ServerChan Turbo SendKey starting with SCT.|请填写 SCT 开头的 Server 酱 Turbo SendKey。
