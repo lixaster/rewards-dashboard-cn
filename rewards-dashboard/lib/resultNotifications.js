@@ -15,6 +15,7 @@ const PROVIDERS = {
   gotify: {fields:['serverUrl','token','priority'], required:['serverUrl','token']},
   discord: {fields:['webhook'], required:['webhook']},
   ntfy: {fields:['serverUrl','topic','token','priority'], required:['topic']},
+  genericWebhook: {fields:['webhookUrl'], required:['webhookUrl']},
 };
 const isZh = language => language !== 'en';
 function validateHook(value, provider) {
@@ -40,8 +41,15 @@ function serverBase(value){
   // Explicit administrator-selected self-hosted endpoints may be on a private LAN.
   return u.href.replace(/\/+$/,'');
 }
+function validateGenericWebhook(value){
+  let u;try{u=new URL(value);}catch{throw Error('Enter a valid notification webhook URL.');}
+  if(!['http:','https:'].includes(u.protocol)||!u.hostname||u.username||u.password)throw Error('Use an HTTP or HTTPS webhook URL without credentials.');
+  u.hash='';
+  return u.href;
+}
 function validateFields(provider, fields) {
   if(fields.webhook)fields.webhook=validateHook(fields.webhook,provider);
+  if(provider==='genericWebhook'&&fields.webhookUrl)fields.webhookUrl=validateGenericWebhook(fields.webhookUrl);
   if(fields.botToken&&!/^\d+:[A-Za-z0-9_-]{10,200}$/.test(fields.botToken))throw Error('Enter a valid Telegram bot token.');
   if(fields.chatId&&!/^(?:-?\d+|@[A-Za-z0-9_]{5,})$/.test(fields.chatId))throw Error('Enter a Telegram chat ID or channel username.');
   if(fields.sendKey&&!/^SCT[A-Za-z0-9_-]{8,200}$/.test(fields.sendKey))throw Error('Enter a ServerChan Turbo SendKey starting with SCT.');
@@ -84,6 +92,8 @@ function requestFor(provider, fields, text, now=Date.now()) {
   }else if(provider==='ntfy'){
     url=serverBase(fields.serverUrl||'https://ntfy.sh')+'/';if(fields.token)options.headers.Authorization='Bearer '+fields.token;
     body={topic:fields.topic,title:text.split('\n')[0],message:text,priority:Number(fields.priority||3)};
+  }else if(provider==='genericWebhook'){
+    url=validateGenericWebhook(fields.webhookUrl);body={title:text.split('\n')[0],content:text};
   }else throw Error('Unknown result notification channel.');
   if(body)options.body=JSON.stringify(body);
   return {url,options};
@@ -134,6 +144,11 @@ class ResultNotifications {
     const c=this.state.channels[id];if(!PROVIDERS[id].required.every(k=>!!c.fields[k]))throw Error('Save this channel configuration before testing.');
     validateFields(id,{...c.fields});const {url,options}=requestFor(id,c.fields,text,this.now());
     let response,result;try{response=await this.fetch(url,options);}catch{throw Error('Notification request failed or timed out. Check the dashboard network.');}
+    if(id==='genericWebhook'){
+      const status=Number(response.status);
+      if(!Number.isInteger(status)||status<200||status>=300)throw Error(`Notification rejected (HTTP ${Number.isFinite(status)?status:'unknown'}, code unknown).`);
+      return;
+    }
     try{result=await response.json();}catch{throw Error('Notification provider returned an invalid response.');}
     const accepted={
       telegram:()=>result.ok===true,serverchan:()=>result.code===0,feishu:()=>result.code===0,
