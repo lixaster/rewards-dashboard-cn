@@ -1,6 +1,6 @@
 # Rewards Dashboard 简体中文版
 
-[简体中文](README.md) · [English / 原版说明](README.en.md) · [中文版维护说明](README.zh-CN.md)
+[简体中文](README.md) · [English / 原版说明](README.en.md) · [中文版维护说明](README.zh-CN.md) · [中文版补充说明（本项目）](README.zh-CN-ADD.md)
 
 为 [Microsoft Rewards Script](https://github.com/thenetsky/microsoft-rewards-script) 提供的配套管理面板。通过脚本的 **Control API（控制接口）** 读取账号状态、积分总额和变化趋势，也可以启动、停止、安排任务及修改脚本配置。默认访问地址为 `http://主机IP:8890`。
 
