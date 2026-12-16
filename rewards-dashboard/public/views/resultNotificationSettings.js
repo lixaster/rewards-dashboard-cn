@@ -39,7 +39,7 @@ export const resultChannels = [
 
 export function resultSettingsHtml(config){
  return `<div class="panel-head"><h2>Execution result notifications</h2></div>
- <p class="panel-sub">Send per-account results after a run ends: points, balance, duration, completed tasks, previously completed tasks and problems. Long results are split into numbered messages. These settings are independent of the bot's log notifications.</p>
+ <p class="panel-sub">Send per-account results after a run ends: points, balance, duration, completed tasks, previously completed tasks and problems. Long results are split into numbered messages; custom webhooks allow up to 11850 bytes per message. These settings are independent of the bot's log notifications.</p>
  <p class="hint">The dashboard service must stay running. Historical results are not resent after restart; failed deliveries are shown here without automatic retries.</p>
  <form data-result-form>
   <div class="field field-item"><label for="result-language">Notification language</label><select id="result-language" name="language" class="input"><option value="zh-CN"${config.language==='zh-CN'?' selected':''}>Simplified Chinese</option><option value="en"${config.language==='en'?' selected':''}>English</option></select></div>

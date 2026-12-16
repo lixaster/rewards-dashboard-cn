@@ -68,9 +68,19 @@ test('长任务明细分条发送，所有渠道保留末尾任务，重复扫�
  n.configure(patch());tick(110000);
  const details=[{email:'sample@example.invalid',startedAt:run.startTs,endedAt:run.endTs,account:{status:'completed',collected:0,currentBalance:100,durationSeconds:1,completion:{completed:Array.from({length:160},(_,i)=>({activity:'daily-set',offerId:String(i),title:`任务${i}`,pointsGained:0,pointsKnown:true}))}}}];
  await n.scan([run],[],()=>details);const count=sent.length;await n.scan([run],[],()=>details);assert.equal(sent.length,count);
- for(const id of Object.keys(credentials)){const d=n.publicConfig().channels[id].lastDelivery;assert.ok(d.partsTotal>1,id);assert.equal(d.partsSent,d.partsTotal,id);assert.equal(d.ok,true);}
+ for(const id of Object.keys(credentials).filter(id=>id!=='genericWebhook')){const d=n.publicConfig().channels[id].lastDelivery;assert.ok(d.partsTotal>1,id);assert.equal(d.partsSent,d.partsTotal,id);assert.equal(d.ok,true);}
+ const generic=n.publicConfig().channels.genericWebhook.lastDelivery;assert.equal(generic.partsSent,generic.partsTotal);assert.equal(generic.ok,true);
  const wecomBodies=sent.filter(r=>r.u.includes('qyapi.weixin')).map(r=>JSON.parse(r.body).text.content);
  assert.ok(wecomBodies.join('\n').includes('任务159'));for(const text of wecomBodies)assert.ok(Buffer.byteLength(text)<=2048);
+});
+test('自定义Webhook允许11850字节以内的通知不分段发送',async t=>{
+ const sent=[];const {n,tick,run}=fixture(t,async(u,o)=>{sent.push({u,body:o.body});return{ok:true,status:200,json:async()=>success(u)};});
+ n.configure(patch(['genericWebhook']));tick(110000);
+ const details=[{email:'sample@example.invalid',startedAt:run.startTs,endedAt:run.endTs,account:{status:'completed',collected:0,currentBalance:100,durationSeconds:1,completion:{completed:Array.from({length:40},(_,i)=>({activity:'daily-set',offerId:String(i),title:`任务${i}`,pointsGained:0,pointsKnown:true}))}}}];
+ await n.scan([run],[],()=>details);
+ assert.equal(sent.length,1);const content=JSON.parse(sent[0].body).content;
+ assert.ok(Buffer.byteLength(content)>1850);assert.ok(Buffer.byteLength(content)<=11850);assert.ok(content.includes('任务39'));
+ const delivery=n.publicConfig().channels.genericWebhook.lastDelivery;assert.equal(delivery.partsSent,1);assert.equal(delivery.partsTotal,1);assert.equal(delivery.ok,true);
 });
 test('分条中途被拒绝记录已接收条数，后续不自动重发',async t=>{
  let calls=0;const {n,tick,run}=fixture(t,async()=>({ok:true,status:200,json:async()=>({errcode:++calls===2?400:0})}));

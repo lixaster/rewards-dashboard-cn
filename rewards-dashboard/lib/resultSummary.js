@@ -99,7 +99,7 @@ function summary(run,accounts,title='Microsoft Rewards',language='zh-CN',details
  if(!index)lines.push(zh?'未取得本轮账号结果，请查看面板。':'No account results available for this run; see dashboard.');
  lines.push('',zh?'运行结束不等于所有任务完成；未知积分不按零分计算。':'A run ending does not mean all tasks completed; unknown points are not treated as zero.');return lines.join('\n');
 }
-function splitNotificationText(text,maxBytes=11850){
+function splitNotificationText(text,maxBytes=1850){
  const chunks=[];let current='';
  for(const line of String(text).split('\n')){
   if(Buffer.byteLength(line,'utf8')>maxBytes){if(current){chunks.push(current);current='';}let piece='';for(const char of line){if(Buffer.byteLength(piece+char,'utf8')>maxBytes){chunks.push(piece);piece='';}piece+=char;}current=piece;continue;}

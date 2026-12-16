@@ -62,7 +62,7 @@ node --test tests/*.test.mjs
 
 日志中文显示入口为 `public/locales/chinese-log.js`；`log-catalog-zh-CN.js` 保存人工核对的 1,018 种源码文本和 75 种补充格式，`log-vocabulary-zh-CN.js` 保存字段、状态、原因和阶段名称。源码固定在 TheNetsky v5 的 `46a6fdabb2a0fd7bcddd9fb93454c8722b0b7862`。不再用“暂无说明”或“切换英文”替代内容：结构化记录展开中文字段，诊断保留次数、时长和错误码，堆栈保留调用位置。英文日志和 SSE、数据库、脚本通知筛选输入不变。核对范围与维护方式见[日志核对记录](docs/log-translation-audit.md)。
 
-执行结果通知使用 `lib/resultSummary.js` 和 `ActivityStore.notificationAccounts()` 读取单次运行快照，区分本次完成与之前已完成、问题和不适用项目；没有明细就明确报告。长消息按字节分条，不静默截断，发送状态显示已接收条数，失败不自动重发。
+执行结果通知使用 `lib/resultSummary.js` 和 `ActivityStore.notificationAccounts()` 读取单次运行快照，区分本次完成与之前已完成、问题和不适用项目；没有明细就明确报告。常规渠道按 1850 字节分条；自定义 Webhook 放宽到 11850 字节，减少分条，不静默截断。发送状态显示已接收条数，失败不自动重发。
 
 原版日志通知在微软脚本进程内按英文原始日志筛选，不依赖浏览器显示语言。推荐规则兼容 v4/v5，新增账号完成、整轮结果和账号失败句式，仅在用户点击后保存到脚本；不会自动修改当前通知配置。
 

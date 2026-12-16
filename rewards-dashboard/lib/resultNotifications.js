@@ -175,8 +175,9 @@ class ResultNotifications {
         const pending=Object.entries(this.state.channels).filter(([,c])=>c.enabled&&end>=(c.enabledSince||0)&&!c.claimed.includes(run.id));
         if(!pending.length)continue;
         let details=[];try{details=await detailsForRun(run);}catch{console.warn('[notifications] Per-run activity details unavailable; sending an overview with an explicit missing-details note.');}
-        const chunks=splitNotificationText(summary(run,accounts,this.title,this.state.language,details));
+        const text=summary(run,accounts,this.title,this.state.language,details);
         for(const [id,c] of pending){
+          const chunks=splitNotificationText(text,id==='genericWebhook'?11850:1850);
           c.claimed=[...c.claimed,run.id].slice(-500);this.save();
           let partsSent=0;
           try{for(let i=0;i<chunks.length;i++){await this.send(id,(chunks.length>1?`${this.title.slice(0,50)} [${i+1}/${chunks.length}]\n`:'')+chunks[i]);partsSent++;}c.lastDelivery={at:new Date(this.now()).toISOString(),ok:true,runId:run.id,partsSent,partsTotal:chunks.length};}

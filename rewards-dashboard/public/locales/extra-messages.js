@@ -1,6 +1,6 @@
 // 补齐后端活动名称、已知错误和容易被组合文案漏掉的状态。
 export const extraMessages = Object.fromEntries(`
-Send per-account results after a run ends: points, balance, duration, completed tasks, previously completed tasks and problems. Long results are split into numbered messages. These settings are independent of the bot's log notifications.|每轮结束后按账号推送积分、余额、耗时及任务明细，区分本次完成、之前已完成和遇到的问题。内容较长时分条编号发送。这些设置独立于脚本的日志通知。
+Send per-account results after a run ends: points, balance, duration, completed tasks, previously completed tasks and problems. Long results are split into numbered messages; custom webhooks allow up to 11850 bytes per message. These settings are independent of the bot's log notifications.|每轮结束后按账号推送积分、余额、耗时及任务明细，区分本次完成、之前已完成和遇到的问题。内容较长时分条编号发送；自定义 Webhook 每条放宽至 11850 字节。这些设置独立于脚本的日志通知。
 Message parts accepted:|服务商已接收条数：
 Chinese logs|中文日志
 English logs|英文日志
